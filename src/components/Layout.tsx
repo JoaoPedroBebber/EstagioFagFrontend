@@ -1,5 +1,5 @@
 import React from "react";
-import { Home, Calendar, DoorOpen, Wrench, Users, Settings } from "lucide-react";
+import { Home, Calendar, DoorOpen, Wrench, Users, Settings, FileText } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 interface LayoutProps {
@@ -12,6 +12,7 @@ const navItems = [
   { icon: DoorOpen, label: "Salas", path: "/salas" },
   { icon: Wrench, label: "Equipamentos", path: "/equipamentos" },
   { icon: Users, label: "Usuários", path: "/usuarios" },
+  { icon: FileText, label: "Relatórios", path: "/relatorio" },
   { icon: Settings, label: "Configurações", path: "/configuracoes" },
 ];
 
@@ -36,7 +37,7 @@ const Layout = ({ children }: LayoutProps) => {
                       `flex items-center gap-3 px-3 py-2 rounded-md hover:bg-muted ${isActive ? "bg-muted" : ""}`
                     }
                   >
-                    <Icon className="h-4 w-4" />
+                    {Icon ? <Icon className="h-4 w-4" /> : <span className="w-4" />}
                     <span>{item.label}</span>
                   </NavLink>
                 </li>

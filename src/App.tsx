@@ -12,6 +12,7 @@ import Equipamentos from "@/pages/Equipamentos";
 import Reservas from "@/pages/Reservas";
 import Configuracoes from "@/pages/Configuracoes";
 import Usuarios from "@/pages/Usuarios";
+import Relatorio from "@/pages/Relatorio"; 
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -31,6 +32,7 @@ const App = () => (
           <Route path="/reservas" element={<Layout><Reservas /></Layout>} />
           <Route path="/configuracoes" element={<Layout><Configuracoes /></Layout>} />
           <Route path="/usuarios" element={<Layout><Usuarios /></Layout>} />
+          <Route path="/relatorio" element={<Layout><Relatorio /></Layout>} />
           <Route path="*" element={<Layout><NotFound /></Layout>} />
         </Routes>
       </BrowserRouter>

@@ -1,10 +1,11 @@
+import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { useState } from "react";
-import { useTheme } from "next-themes"; // Adicione este import se estiver usando next-themes
+import { useTheme } from "next-themes";
 
 const horariosPadrao = {
   manha: [
@@ -33,7 +34,18 @@ const Configuracoes = () => {
     semana: { ...horariosPadrao },
     sabado: { ...horariosSabado },
   });
-  const { theme, setTheme } = useTheme(); // Hook do next-themes
+
+  const { theme, setTheme } = useTheme();
+
+  // compact "list" / full-screen screens
+  const [active, setActive] = useState<null | "horarios" | "whatsapp" | "tema">(null);
+
+  // whatsapp mini state
+  const [whatsappNumber, setWhatsappNumber] = useState("");
+  const [whatsappMessage, setWhatsappMessage] = useState("Olá! Sua reserva foi confirmada.");
+
+  // local edit copies for save/cancel flow
+  const [localHorarios, setLocalHorarios] = useState(horarios);
 
   const handleHorarioChange = (
     dia: "semana" | "sabado",
@@ -42,86 +54,171 @@ const Configuracoes = () => {
     campo: string,
     valor: string
   ) => {
-    setHorarios((prev) => ({
+    setLocalHorarios(prev => ({
       ...prev,
       [dia]: {
         ...prev[dia],
-        [periodo]: prev[dia][periodo].map((h, i) =>
+        [periodo]: prev[dia][periodo].map((h: any, i: number) =>
           i === idx ? { ...h, [campo]: valor } : h
         ),
       },
     }));
   };
 
+  const openScreen = (name: "horarios" | "whatsapp" | "tema") => {
+    // initialize local copies when opening
+    if (name === "horarios") setLocalHorarios(horarios);
+    setActive(name);
+    window.scrollTo(0, 0);
+  };
+
+  const saveHorarios = () => {
+    setHorarios(localHorarios);
+    setActive(null);
+  };
+
+  const saveWhatsapp = () => {
+    // aqui você pode persistir (API/localStorage)
+    setActive(null);
+  };
+
+  if (active === "horarios") {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={() => setActive(null)}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold">Horários — Edição</h1>
+            <p className="text-sm text-muted-foreground">Ajuste os horários do sistema</p>
+          </div>
+        </div>
+
+        <Card>
+          <CardContent className="space-y-4">
+            <div>
+              <h3 className="font-semibold mb-2">Segunda a Sexta</h3>
+              {["manha", "tarde", "noite"].flatMap(periodo =>
+                localHorarios.semana[periodo].map((h: any, idx: number) => (
+                  <div key={`${periodo}-${idx}`} className="flex items-center gap-2 mb-2">
+                    <Label className="w-20">{`Horário ${idx + 1}`}</Label>
+                    <Input type="time" className="w-24" value={h.inicio} onChange={e => handleHorarioChange("semana", periodo, idx, "inicio", e.target.value)} />
+                    <span>-</span>
+                    <Input type="time" className="w-24" value={h.fim} onChange={e => handleHorarioChange("semana", periodo, idx, "fim", e.target.value)} />
+                  </div>
+                ))
+              )}
+            </div>
+
+            <Separator />
+
+            <div>
+              <h3 className="font-semibold mb-2">Sábado</h3>
+              {localHorarios.sabado.manha.map((h: any, idx: number) => (
+                <div key={`sab-${idx}`} className="flex items-center gap-2 mb-2">
+                  <Label className="w-20">{`Horário ${idx + 1}`}</Label>
+                  <Input type="time" className="w-24" value={h.inicio} onChange={e => handleHorarioChange("sabado", "manha", idx, "inicio", e.target.value)} />
+                  <span>-</span>
+                  <Input type="time" className="w-24" value={h.fim} onChange={e => handleHorarioChange("sabado", "manha", idx, "fim", e.target.value)} />
+                </div>
+              ))}
+            </div>
+
+            <div className="flex gap-2">
+              <Button onClick={saveHorarios}>Salvar</Button>
+              <Button variant="ghost" onClick={() => setActive(null)}>Cancelar</Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (active === "whatsapp") {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={() => setActive(null)}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold">Integração WhatsApp</h1>
+            <p className="text-sm text-muted-foreground">Configurar número e mensagem de confirmação</p>
+          </div>
+        </div>
+
+        <Card>
+          <CardContent className="space-y-4">
+            <div>
+              <Label htmlFor="whatsapp">Número do WhatsApp</Label>
+              <Input id="whatsapp" placeholder="+55 11 99999-9999" value={whatsappNumber} onChange={e => setWhatsappNumber(e.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="mensagem">Mensagem de Confirmação</Label>
+              <Input id="mensagem" value={whatsappMessage} onChange={e => setWhatsappMessage(e.target.value)} />
+            </div>
+
+            <div className="flex gap-2">
+              <Button onClick={saveWhatsapp}>Salvar</Button>
+              <Button variant="ghost" onClick={() => setActive(null)}>Cancelar</Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (active === "tema") {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={() => setActive(null)}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold">Tema do Sistema</h1>
+            <p className="text-sm text-muted-foreground">Escolha tema claro ou escuro</p>
+          </div>
+        </div>
+
+        <Card>
+          <CardContent>
+            <div className="flex items-center gap-4">
+              <Button variant={theme === "light" ? "default" : "outline"} onClick={() => setTheme("light")}>Tema Claro</Button>
+              <Button variant={theme === "dark" ? "default" : "outline"} onClick={() => setTheme("dark")}>Tema Escuro</Button>
+            </div>
+
+            <div className="flex gap-2 mt-4">
+              <Button onClick={() => setActive(null)}>Ok</Button>
+              <Button variant="ghost" onClick={() => setActive(null)}>Voltar</Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // default compact list view
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold">Configurações</h1>
-        <p className="text-muted-foreground">Ajuste as configurações do sistema</p>
+        <p className="text-muted-foreground">Clique em uma configuração para abrir a tela de edição</p>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Horários de Funcionamento</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="flex items-center justify-between">
           <div>
-            <h3 className="font-semibold mb-2">Segunda a Sexta</h3>
-            {["manha", "tarde", "noite"].flatMap((periodo) =>
-              horarios.semana[periodo].map((h, idx) => (
-                <div
-                  key={`${periodo}-${idx}`}
-                  className="flex items-center gap-1 mb-1"
-                >
-                  <Label className="w-20">{`Horário ${idx + 1 + (periodo === "tarde" ? 2 : periodo === "noite" ? 4 : 0)}`}</Label>
-                  <Input
-                    type="time"
-                    className="w-24"
-                    value={h.inicio}
-                    onChange={e =>
-                      handleHorarioChange("semana", periodo, idx, "inicio", e.target.value)
-                    }
-                  />
-                  <span>-</span>
-                  <Input
-                    type="time"
-                    className="w-24"
-                    value={h.fim}
-                    onChange={e =>
-                      handleHorarioChange("semana", periodo, idx, "fim", e.target.value)
-                    }
-                  />
-                </div>
-              ))
-            )}
+            <p className="text-sm text-muted-foreground">Segunda a Sexta & Sábado</p>
+            <small className="text-xs text-muted-foreground">Horários salvos serão aplicados ao sistema</small>
           </div>
-          <Separator />
           <div>
-            <h3 className="font-semibold mb-2">Sábado</h3>
-            {horarios.sabado.manha.map((h, idx) => (
-              <div key={`sabado-${idx}`} className="flex items-center gap-1 mb-1">
-                <Label className="w-20">{`Horário ${idx + 1}`}</Label>
-                <Input
-                  type="time"
-                  className="w-24"
-                  value={h.inicio}
-                  onChange={e =>
-                    handleHorarioChange("sabado", "manha", idx, "inicio", e.target.value)
-                  }
-                />
-                <span>-</span>
-                <Input
-                  type="time"
-                  className="w-24"
-                  value={h.fim}
-                  onChange={e =>
-                    handleHorarioChange("sabado", "manha", idx, "fim", e.target.value)
-                  }
-                />
-              </div>
-            ))}
+            <Button onClick={() => openScreen("horarios")}>Abrir</Button>
           </div>
-          <Button>Salvar Horários</Button>
         </CardContent>
       </Card>
 
@@ -129,20 +226,14 @@ const Configuracoes = () => {
         <CardHeader>
           <CardTitle>Integração WhatsApp</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="flex items-center justify-between">
           <div>
-            <Label htmlFor="whatsapp">Número do WhatsApp</Label>
-            <Input id="whatsapp" placeholder="+55 11 99999-9999" />
+            <p className="text-sm text-muted-foreground">Número e mensagem de confirmação</p>
+            <small className="text-xs text-muted-foreground">{whatsappNumber || "Nenhum número configurado"}</small>
           </div>
           <div>
-            <Label htmlFor="mensagem">Mensagem de Confirmação</Label>
-            <Input
-              id="mensagem"
-              placeholder="Sua reserva foi confirmada para..."
-              defaultValue="Olá! Sua reserva foi confirmada."
-            />
+            <Button onClick={() => openScreen("whatsapp")}>Abrir</Button>
           </div>
-          <Button>Configurar WhatsApp</Button>
         </CardContent>
       </Card>
 
@@ -150,20 +241,12 @@ const Configuracoes = () => {
         <CardHeader>
           <CardTitle>Tema do Sistema</CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-4">
-            <Button
-              variant={theme === "light" ? "default" : "outline"}
-              onClick={() => setTheme("light")}
-            >
-              Tema Claro
-            </Button>
-            <Button
-              variant={theme === "dark" ? "default" : "outline"}
-              onClick={() => setTheme("dark")}
-            >
-              Tema Escuro
-            </Button>
+        <CardContent className="flex items-center justify-between">
+          <div>
+            <p className="text-sm text-muted-foreground">Tema atual: {theme}</p>
+          </div>
+          <div>
+            <Button onClick={() => openScreen("tema")}>Abrir</Button>
           </div>
         </CardContent>
       </Card>
